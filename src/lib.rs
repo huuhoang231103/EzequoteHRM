@@ -1,6 +1,9 @@
 pub mod auth;
 pub mod config;
 pub mod db;
+pub mod db_attendance_suite;
+pub mod db_hrm_extras;
+pub mod db_hrm_suite;
 pub mod handlers;
 pub mod models;
 pub mod services;

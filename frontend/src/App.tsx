@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+﻿import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { CheckCircle2, XCircle } from "lucide-react";
 import {
   clearStoredAuth,
@@ -14,7 +14,18 @@ import { AccountPage } from "./components/AccountPage";
 import { AttendanceTable } from "./components/AttendanceTable";
 import { FormsExceptionsCard } from "./components/FormsExceptionsCard";
 import { HrmCalendarPage } from "./components/HrmCalendarPage";
+import { fetchHrmOverview } from "./api/hrmSuite";
+import type { HrmSuiteOverview } from "./types/hrmSuite";
+import { HrmAssetsPage } from "./components/HrmAssetsPage";
+import { HrmContractsPage } from "./components/HrmContractsPage";
+import { HrmDocumentsAuditPage } from "./components/HrmDocumentsAuditPage";
+import { HrmShiftsPage } from "./components/HrmShiftsPage";
+import { LeaveRequestsSection } from "./components/LeaveRequestsSection";
+import { HrmOrgChartPage } from "./components/HrmOrgChartPage";
+import { HrmKpiPage } from "./components/HrmKpiPage";
+import { HrmRecruitmentPage } from "./components/HrmRecruitmentPage";
 import { HrmEmployeesPage } from "./components/HrmEmployeesPage";
+import { HrmSuiteInsightsRow } from "./components/HrmSuiteInsightsRow";
 import { HrmMonthlyPage } from "./components/HrmMonthlyPage";
 import { HrmOvertimePage } from "./components/HrmOvertimePage";
 import { HrmTimesheetPage } from "./components/HrmTimesheetPage";
@@ -62,8 +73,8 @@ function normalizeSearch(val: string): string {
   return val
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "d")
+    .replace(/Ä‘/g, "d")
+    .replace(/Ä/g, "d")
     .toLowerCase();
 }
 
@@ -90,6 +101,7 @@ export function App() {
   const [rows, setRows] = useState<ChamCongRow[]>([]);
   const [forms, setForms] = useState<FormFillRecord[]>([]);
   const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [hrmOverview, setHrmOverview] = useState<HrmSuiteOverview | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [syncing, setSyncing] = useState<boolean>(false);
   const [banner, setBanner] = useState<{
@@ -113,12 +125,14 @@ export function App() {
       if (!user) return;
       if (!silent) setLoading(true);
       try {
-        const [h, data, formData] = await Promise.all([
+        const [h, data, formData, ov] = await Promise.all([
           fetchHealth().catch(() => null),
           fetchChamCong({ from_date: fromDate, to_date: toDate }),
           fetchForms({ from_date: fromDate, to_date: toDate }),
+          fetchHrmOverview().catch(() => null),
         ]);
         if (h) setHealth(h);
+        if (ov) setHrmOverview(ov);
         setRows(data);
         setForms(formData);
       } catch (err) {
@@ -201,7 +215,7 @@ export function App() {
       });
       setBanner({
         type: "success",
-        text: `${t.syncDonePrefix} (${res.from_date} → ${res.to_date}): ${res.camera_records} ${t.syncDoneCamera}, ${res.form_records} ${t.syncDoneForms}, ${t.syncDoneUpserted} ${res.upserted_rows} ${t.syncDoneRows}.`,
+        text: `${t.syncDonePrefix} (${res.from_date} â†’ ${res.to_date}): ${res.camera_records} ${t.syncDoneCamera}, ${res.form_records} ${t.syncDoneForms}, ${t.syncDoneUpserted} ${res.upserted_rows} ${t.syncDoneRows}.`,
       });
       await loadData();
     } catch (err) {
@@ -268,12 +282,12 @@ export function App() {
   const scopeLabel = isAdminOrHr(user)
     ? lang === "en"
       ? "Scope: All Company"
-      : "Phạm vi: Toàn công ty"
+      : "Pháº¡m vi: ToÃ n cÃ´ng ty"
     : isLeaderOrAbove(user)
-    ? `${lang === "en" ? "Scope: Team" : "Phạm vi: Nhóm"} ${user.group_code || user.department_code || ""}`.trim()
+    ? `${lang === "en" ? "Scope: Team" : "Pháº¡m vi: NhÃ³m"} ${user.group_code || user.department_code || ""}`.trim()
     : lang === "en"
     ? "Scope: Personal"
-    : "Phạm vi: Cá nhân";
+    : "Pháº¡m vi: CÃ¡ nhÃ¢n";
 
   return (
     <div className="flex h-screen overflow-hidden bg-[#F5F7FC] text-[#111528]">
@@ -329,6 +343,13 @@ export function App() {
                 {activeTab === "attendance" && t.titleAttendance}
                 {activeTab === "leave" && t.titleLeave}
                 {activeTab === "hrm-employees" && t.titleHrmEmployees}
+                {activeTab === "hrm-orgchart" && t.titleHrmOrgChart}
+                {activeTab === "hrm-contracts" && t.titleHrmContracts}
+                {activeTab === "hrm-recruitment" && t.titleHrmRecruitment}
+                {activeTab === "hrm-kpi" && t.titleHrmKpi}
+                {activeTab === "hrm-assets" && t.titleHrmAssets}
+                {activeTab === "hrm-docs" && t.titleHrmDocs}
+                {activeTab === "hrm-shifts" && t.titleHrmShifts}
                 {activeTab === "hrm-timesheet" && t.titleHrmTimesheet}
                 {activeTab === "hrm-monthly" && t.titleHrmMonthly}
                 {activeTab === "hrm-overtime" && t.titleHrmOvertime}
@@ -418,6 +439,7 @@ export function App() {
           {activeTab === "dashboard" && (
             <>
               <KpiRow rows={searchedRows} lang={lang} />
+              <HrmSuiteInsightsRow overview={hrmOverview} lang={lang} onNavigate={setActiveTab} />
               <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
                 <div className="xl:col-span-2">
                   <PresenceChart rows={searchedRows} lang={lang} />
@@ -459,6 +481,13 @@ export function App() {
 
           {/* Leave & Forms View (Realtime from tblFormFill) */}
           {activeTab === "leave" && (
+            <>
+              <LeaveRequestsSection
+                lang={lang}
+                user={user}
+                approvedForms={filteredForms}
+                onUnauthorized={handleLogout}
+              />
             <LeaveFormsTable
               lang={lang}
               rows={filteredForms}
@@ -467,12 +496,75 @@ export function App() {
               onFromDateChange={setFromDate}
               onToDateChange={setToDate}
             />
+            </>
           )}
 
           {/* HRM Sub-tabs (Read-Only) */}
+          {activeTab === "hrm-recruitment" && (
+            <HrmRecruitmentPage
+              lang={lang}
+              user={user}
+              searchQuery={deferredSearch}
+              onUnauthorized={handleLogout}
+            />
+          )}
+
+          {activeTab === "hrm-kpi" && (
+            <HrmKpiPage
+              lang={lang}
+              user={user}
+              searchQuery={deferredSearch}
+              onUnauthorized={handleLogout}
+            />
+          )}
+
+          {activeTab === "hrm-orgchart" && (
+            <HrmOrgChartPage
+              lang={lang}
+              searchQuery={deferredSearch}
+              onUnauthorized={handleLogout}
+            />
+          )}
+
+          {activeTab === "hrm-docs" && (
+            <HrmDocumentsAuditPage
+              lang={lang}
+              user={user}
+              searchQuery={deferredSearch}
+              onUnauthorized={handleLogout}
+            />
+          )}
+
+          {activeTab === "hrm-assets" && (
+            <HrmAssetsPage
+              lang={lang}
+              user={user}
+              searchQuery={deferredSearch}
+              onUnauthorized={handleLogout}
+            />
+          )}
+
+          {activeTab === "hrm-contracts" && (
+            <HrmContractsPage
+              lang={lang}
+              user={user}
+              searchQuery={deferredSearch}
+              onUnauthorized={handleLogout}
+            />
+          )}
+
           {activeTab === "hrm-employees" && (
             <HrmEmployeesPage
               lang={lang}
+              searchQuery={deferredSearch}
+              onUnauthorized={handleLogout}
+            />
+          )}
+
+          {activeTab === "hrm-shifts" && (
+            <HrmShiftsPage
+              lang={lang}
+              user={user}
               searchQuery={deferredSearch}
               onUnauthorized={handleLogout}
             />
@@ -533,3 +625,9 @@ export function App() {
 }
 
 export default App;
+
+
+
+
+
+

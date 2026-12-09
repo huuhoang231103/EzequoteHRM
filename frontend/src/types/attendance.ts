@@ -1,4 +1,4 @@
-export type AttendanceStatus =
+﻿export type AttendanceStatus =
   | "PRESENT"
   | "LATE"
   | "EARLY_LEAVE"
@@ -82,8 +82,7 @@ export type NavTab =
   | "dashboard"
   | "attendance"
   | "leave"
-  | "hrm-employees"
-  | "hrm-timesheet"
+  | "hrm-employees" | "hrm-orgchart" | "hrm-contracts" | "hrm-recruitment" | "hrm-kpi" | "hrm-assets" | "hrm-docs" | "hrm-shifts" | "hrm-timesheet"
   | "hrm-monthly"
   | "hrm-overtime"
   | "hrm-calendar"
@@ -306,3 +305,6 @@ export function toNum(val: string | number | null | undefined): number {
   const n = typeof val === "number" ? val : Number(val);
   return Number.isFinite(n) ? n : 0;
 }
+
+
+

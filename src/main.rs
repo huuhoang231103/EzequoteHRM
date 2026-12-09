@@ -14,7 +14,7 @@ use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilte
 use hrm_chamcong_backend::{
     config::AppConfig,
     db,
-    handlers::{auth, chamcong, events, hrm, webhook},
+    handlers::{attendance_suite, auth, chamcong, events, hrm, hrm_extras, hrm_suite, webhook},
     services::sync::sync_attendance_range,
     state::{AppState, RealtimeEvent},
 };
@@ -93,6 +93,33 @@ async fn main() -> anyhow::Result<()> {
             "/api/hrm/holidays/{id}",
             axum::routing::delete(hrm::delete_holiday_handler),
         )
+                .route("/api/hrm/overview", get(hrm_suite::get_overview))
+        .route("/api/hrm/notifications", get(hrm_extras::get_notifications))
+        .route("/api/hrm/leave-balances", get(hrm_extras::list_leave_balances).post(hrm_extras::upsert_leave_balance))
+        .route("/api/hrm/attachments", get(hrm_extras::list_attachments).post(hrm_extras::upload_attachment))
+        .route("/api/hrm/attachments/{id}/download", get(hrm_extras::download_attachment))
+        .route("/api/hrm/attachments/{id}", axum::routing::delete(hrm_extras::delete_attachment))
+        .route("/api/hrm/audit-logs", get(hrm_extras::list_audit_logs).post(hrm_extras::create_audit_log))
+        .route("/api/hrm/shifts", get(attendance_suite::list_shifts).post(attendance_suite::create_shift))
+        .route("/api/hrm/shifts/{id}", axum::routing::delete(attendance_suite::delete_shift))
+        .route("/api/hrm/shift-assignments", get(attendance_suite::list_shift_assignments).post(attendance_suite::create_shift_assignment))
+        .route("/api/hrm/shift-assignments/{id}", axum::routing::delete(attendance_suite::delete_shift_assignment))
+        .route("/api/hrm/leave-requests", get(attendance_suite::list_leave_requests).post(attendance_suite::create_leave_request))
+        .route("/api/hrm/leave-requests/{id}", axum::routing::patch(attendance_suite::review_leave_request).delete(attendance_suite::delete_leave_request))
+        .route("/api/hrm/contracts", get(hrm_suite::list_contracts).post(hrm_suite::create_contract))
+        .route("/api/hrm/contracts/{id}", axum::routing::patch(hrm_suite::update_contract).delete(hrm_suite::delete_contract))
+        .route("/api/hrm/lifecycle", get(hrm_suite::list_lifecycle).post(hrm_suite::create_lifecycle))
+        .route("/api/hrm/lifecycle/{id}", axum::routing::patch(hrm_suite::update_lifecycle).delete(hrm_suite::delete_lifecycle))
+        .route("/api/hrm/jobs", get(hrm_suite::list_jobs).post(hrm_suite::create_job))
+        .route("/api/hrm/jobs/{id}", axum::routing::patch(hrm_suite::update_job).delete(hrm_suite::delete_job))
+        .route("/api/hrm/candidates", get(hrm_suite::list_candidates).post(hrm_suite::create_candidate))
+        .route("/api/hrm/candidates/{id}", axum::routing::patch(hrm_suite::update_candidate).delete(hrm_suite::delete_candidate))
+        .route("/api/hrm/kpi", get(hrm_suite::list_kpi).post(hrm_suite::create_kpi))
+        .route("/api/hrm/kpi/{id}", axum::routing::patch(hrm_suite::update_kpi).delete(hrm_suite::delete_kpi))
+        .route("/api/hrm/assets", get(hrm_suite::list_assets).post(hrm_suite::create_asset))
+        .route("/api/hrm/assets/{id}", axum::routing::patch(hrm_suite::update_asset).delete(hrm_suite::delete_asset))
+        .route("/api/hrm/trainings", get(hrm_suite::list_trainings).post(hrm_suite::create_training))
+        .route("/api/hrm/trainings/{id}", axum::routing::patch(hrm_suite::update_training).delete(hrm_suite::delete_training))
         .layer(TraceLayer::new_for_http())
         .layer(CorsLayer::permissive())
         .with_state(state);
@@ -154,3 +181,7 @@ async fn shutdown_signal() {
     let _ = tokio::signal::ctrl_c().await;
     info!("Received Ctrl+C, shutting down...");
 }
+
+
+
+
